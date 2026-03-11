@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build
+dist/
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Test
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docs (local/scratch)
+cola_de_trabajo_youtube_monitoring_service_v1.md
+youtube-monitoring-service-requirements-v2.md

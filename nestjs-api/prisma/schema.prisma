@@ -1,0 +1,195 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../prisma/generated/client"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum OAuthProvider {
+  GOOGLE
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAUSED
+  CANCELED
+}
+
+enum VideoAnalysisStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+enum ProcessingLifecycleStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum WebhookProcessingStatus {
+  PENDING
+  PROCESSING
+  PROCESSED
+  FAILED
+}
+
+enum JobType {
+  CHANNEL_SYNC
+  VIDEO_INGEST
+  VIDEO_ANALYSIS
+}
+
+enum JobExecutionStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+model User {
+  id            String                       @id @default(cuid())
+  email         String                       @unique
+  name          String
+  avatarUrl     String?                      @map("avatar_url")
+  role          UserRole                     @default(USER)
+  createdAt     DateTime                     @default(now()) @map("created_at")
+  updatedAt     DateTime                     @updatedAt @map("updated_at")
+  oauthAccounts OAuthAccount[]
+  subscriptions YoutubeChannelSubscription[]
+
+  @@map("users")
+}
+
+model OAuthAccount {
+  id                    String        @id @default(cuid())
+  userId                String        @map("user_id")
+  provider              OAuthProvider
+  providerAccountId     String        @map("provider_account_id")
+  accessTokenEncrypted  String        @map("access_token_encrypted")
+  refreshTokenEncrypted String        @map("refresh_token_encrypted")
+  tokenExpiresAt        DateTime?     @map("token_expires_at")
+  scope                 String
+  createdAt             DateTime      @default(now()) @map("created_at")
+  updatedAt             DateTime      @updatedAt @map("updated_at")
+  user                  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("oauth_accounts")
+}
+
+model YoutubeChannel {
+  id               String                       @id @default(cuid())
+  youtubeChannelId String                       @unique @map("youtube_channel_id")
+  title            String
+  handle           String?
+  isActive         Boolean                      @default(true) @map("is_active")
+  lastSyncedAt     DateTime?                    @map("last_synced_at")
+  createdAt        DateTime                     @default(now()) @map("created_at")
+  updatedAt        DateTime                     @updatedAt @map("updated_at")
+  subscriptions    YoutubeChannelSubscription[]
+  videos           YoutubeVideo[]
+
+  @@index([isActive])
+  @@index([lastSyncedAt])
+  @@map("youtube_channels")
+}
+
+model YoutubeChannelSubscription {
+  id                 String             @id @default(cuid())
+  userId             String             @map("user_id")
+  channelId          String             @map("channel_id")
+  subscriptionStatus SubscriptionStatus @map("subscription_status")
+  subscribedAt       DateTime?          @map("subscribed_at")
+  lastSeenAt         DateTime           @default(now()) @map("last_seen_at")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel            YoutubeChannel     @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, channelId])
+  @@index([userId])
+  @@index([channelId])
+  @@map("youtube_channel_subscriptions")
+}
+
+model YoutubeVideo {
+  id                         String                    @id @default(cuid())
+  youtubeVideoId             String                    @unique @map("youtube_video_id")
+  channelId                  String                    @map("channel_id")
+  title                      String
+  description                String
+  thumbnailUrl               String                    @map("thumbnail_url")
+  publishedAt                DateTime                  @map("published_at")
+  durationSeconds            Int                       @map("duration_seconds")
+  canonicalUrl               String                    @map("canonical_url")
+  isLive                     Boolean?                  @map("is_live")
+  isPremiere                 Boolean?                  @map("is_premiere")
+  detectedAt                 DateTime                  @default(now()) @map("detected_at")
+  analysisStatus             VideoAnalysisStatus       @default(PENDING) @map("analysis_status")
+  processingLifecycleStatus  ProcessingLifecycleStatus @default(QUEUED) @map("processing_lifecycle_status")
+  analysisSummary            String?                   @map("analysis_summary")
+  analysisTopicsJson         Json?                     @map("analysis_topics_json")
+  analysisClassificationJson Json?                     @map("analysis_classification_json")
+  analysisRelevanceScore     Float?                    @map("analysis_relevance_score")
+  analysisSignalsJson        Json?                     @map("analysis_signals_json")
+  analysisError              String?                   @map("analysis_error")
+  analyzedAt                 DateTime?                 @map("analyzed_at")
+  createdAt                  DateTime                  @default(now()) @map("created_at")
+  updatedAt                  DateTime                  @updatedAt @map("updated_at")
+  channel                    YoutubeChannel            @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  jobExecutions              JobExecution[]
+
+  @@index([publishedAt(sort: Desc)])
+  @@index([channelId, publishedAt(sort: Desc)])
+  @@index([analysisStatus])
+  @@index([processingLifecycleStatus])
+  @@index([processingLifecycleStatus, publishedAt(sort: Desc)])
+  @@map("youtube_videos")
+}
+
+model WebhookEvent {
+  id               String                  @id @default(cuid())
+  externalEventId  String?                 @unique @map("external_event_id")
+  eventFingerprint String                  @unique @map("event_fingerprint")
+  payloadJson      Json                    @map("payload_json")
+  processingStatus WebhookProcessingStatus @default(PENDING) @map("processing_status")
+  receivedAt       DateTime                @default(now()) @map("received_at")
+  processedAt      DateTime?               @map("processed_at")
+  errorMessage     String?                 @map("error_message")
+  createdAt        DateTime                @default(now()) @map("created_at")
+
+  @@index([processingStatus])
+  @@index([receivedAt(sort: Desc)])
+  @@map("webhook_events")
+}
+
+model JobExecution {
+  id            String             @id @default(cuid())
+  externalJobId String             @unique @map("external_job_id")
+  jobType       JobType            @map("job_type")
+  videoId       String?            @map("video_id")
+  status        JobExecutionStatus @default(PENDING)
+  attemptCount  Int                @default(0) @map("attempt_count")
+  traceId       String             @map("trace_id")
+  errorMessage  String?            @map("error_message")
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
+  finishedAt    DateTime?          @map("finished_at")
+  video         YoutubeVideo?      @relation(fields: [videoId], references: [id], onDelete: SetNull)
+
+  @@index([jobType])
+  @@index([status])
+  @@index([createdAt(sort: Desc)])
+  @@map("job_executions")
+}

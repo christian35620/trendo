@@ -1,0 +1,15 @@
+services:
+  postgres-test:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: trendo_test
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d trendo_test"]
+      interval: 5s
+      timeout: 3s
+      retries: 10

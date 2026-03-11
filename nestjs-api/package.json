@@ -1,0 +1,43 @@
+{
+  "name": "nestjs-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "prisma:generate": "prisma generate",
+    "prisma:validate": "prisma validate",
+    "prisma:migrate:dev": "prisma migrate dev",
+    "prisma:migrate:deploy": "prisma migrate deploy",
+    "prisma:seed": "prisma db seed",
+    "db:test:up": "docker compose -f docker-compose.test-db.yml up -d",
+    "db:test:down": "docker compose -f docker-compose.test-db.yml down -v",
+    "db:test:prepare": "node scripts/db-test-prepare.mjs",
+    "test:integration:db": "node scripts/db-test-run.mjs",
+    "verify:db": "pnpm run db:test:prepare && pnpm run test:integration:db"
+  },
+  "imports": {
+    "#prisma/client": "./prisma/generated/client/index.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.0.1",
+    "@nestjs/core": "^11.0.1",
+    "@nestjs/platform-express": "^11.0.1",
+    "@prisma/adapter-pg": "^7.4.2",
+    "@prisma/client": "^7.4.2",
+    "express": "^4.21.2",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "^11.1.16",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.13.10",
+    "@types/supertest": "^7.2.0",
+    "prisma": "^7.4.2",
+    "supertest": "^7.2.2",
+    "tsx": "^4.21.0",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.8"
+  }
+}
